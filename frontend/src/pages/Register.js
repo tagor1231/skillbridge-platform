@@ -150,6 +150,7 @@ const Register = () => {
                 <option value="job_seeker">Job Seeker (Looking for full-time jobs)</option>
                 <option value="farmer">Farmer (Looking for training & farm assistance)</option>
                 <option value="job_provider">Job Provider (Post job opportunities)</option>
+                <option value="admin">Admin (Platform Administrator)</option>
               </select>
             </div>
 
