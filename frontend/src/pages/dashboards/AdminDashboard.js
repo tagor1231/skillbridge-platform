@@ -17,6 +17,13 @@ const AdminDashboard = () => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateCourseModal, setShowCreateCourseModal] = useState(false);
+  const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+  const [newAdmin, setNewAdmin] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    phone: ''
+  });
   const [newCourse, setNewCourse] = useState({
     title: '',
     description: '',
@@ -113,6 +120,29 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Failed to create course:', error);
       alert('Failed to create course');
+    }
+  };
+
+  const handleCreateAdmin = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(
+        `${API_BASE_URL}/admin/create-admin`,
+        newAdmin,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      alert('New admin created successfully!');
+      setShowCreateAdminModal(false);
+      setNewAdmin({
+        full_name: '',
+        email: '',
+        password: '',
+        phone: ''
+      });
+      fetchAdminData();
+    } catch (error) {
+      console.error('Failed to create admin:', error);
+      alert(error.response?.data?.detail || 'Failed to create admin');
     }
   };
 
@@ -282,7 +312,17 @@ const AdminDashboard = () => {
             <div>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-gray-900">User Management</h2>
-                <span className="text-sm text-gray-600">Total: {users.length} users</span>
+                <div className="flex items-center space-x-4">
+                  <span className="text-sm text-gray-600">Total: {users.length} users</span>
+                  <button
+                    onClick={() => setShowCreateAdminModal(true)}
+                    className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2 rounded-lg font-semibold hover:shadow-lg transition flex items-center space-x-2"
+                    data-testid="create-admin-button"
+                  >
+                    <Shield size={18} />
+                    <span>Create Admin</span>
+                  </button>
+                </div>
               </div>
               
               <div className="overflow-x-auto">
@@ -554,6 +594,100 @@ const AdminDashboard = () => {
                 className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg"
               >
                 Create Course
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Admin Modal */}
+      {showCreateAdminModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            <div className="flex items-center space-x-3 mb-6">
+              <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center">
+                <Shield className="text-indigo-600" size={24} />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">Create Admin Account</h2>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Admin Name"
+                  value={newAdmin.full_name}
+                  onChange={(e) => setNewAdmin({ ...newAdmin, full_name: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  placeholder="admin@example.com"
+                  value={newAdmin.email}
+                  onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Password *
+                </label>
+                <input
+                  type="password"
+                  placeholder="Strong password"
+                  value={newAdmin.password}
+                  onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  required
+                  minLength={6}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Phone (Optional)
+                </label>
+                <input
+                  type="tel"
+                  placeholder="+1234567890"
+                  value={newAdmin.phone}
+                  onChange={(e) => setNewAdmin({ ...newAdmin, phone: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-4 rounded">
+              <p className="text-sm text-yellow-800">
+                ⚠️ This will create a new administrator with full platform access.
+              </p>
+            </div>
+
+            <div className="flex space-x-4 mt-6">
+              <button
+                onClick={() => setShowCreateAdminModal(false)}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateAdmin}
+                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg"
+                data-testid="submit-create-admin-button"
+              >
+                Create Admin
               </button>
             </div>
           </div>

@@ -363,6 +363,13 @@ async def root():
 
 @api_router.post("/auth/register")
 async def register(user_data: UserCreate):
+    # Prevent admin registration via public API
+    if user_data.role == UserRole.ADMIN:
+        raise HTTPException(
+            status_code=403, 
+            detail="Admin accounts must be created by existing administrators. Please contact support."
+        )
+    
     # Check if user exists
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
@@ -918,6 +925,28 @@ async def approve_success_story(story_id: str, current_user: dict = Depends(get_
     )
     
     return {"message": "Success story approved"}
+
+@api_router.post("/admin/create-admin")
+async def create_admin_user(user_data: UserCreate, current_user: dict = Depends(get_current_user)):
+    """Create new admin user - Only existing admins can do this"""
+    if current_user['role'] != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Only admins can create new admin accounts")
+    
+    # Check if user exists
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Force role to admin
+    user = User(**user_data.model_dump(exclude={'password'}))
+    user.role = UserRole.ADMIN
+    user_dict = user.model_dump()
+    user_dict['password_hash'] = hash_password(user_data.password)
+    user_dict['is_verified'] = True
+    
+    await db.users.insert_one(user_dict)
+    
+    return {"message": "Admin user created successfully", "user": user.model_dump()}
 
 # Include router
 app.include_router(api_router)
