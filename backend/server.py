@@ -423,6 +423,28 @@ async def update_profile(profile: UserProfile, current_user: dict = Depends(get_
     
     return {"message": "Profile updated successfully"}
 
+@api_router.put("/auth/change-password")
+async def change_password(
+    current_password: str,
+    new_password: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """Change user password"""
+    # Verify current password
+    if not verify_password(current_password, current_user['password_hash']):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    
+    # Hash new password
+    new_password_hash = hash_password(new_password)
+    
+    # Update password
+    await db.users.update_one(
+        {"id": current_user['id']},
+        {"$set": {"password_hash": new_password_hash}}
+    )
+    
+    return {"message": "Password changed successfully"}
+
 # ==================== JOB ROUTES ====================
 
 @api_router.post("/jobs", response_model=Job)

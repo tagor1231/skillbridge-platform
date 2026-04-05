@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authAPI, portfolioAPI, aiAPI } from '../services/api';
 import { User, Mail, Phone, MapPin, Briefcase, Save, Sparkles, Plus, Trash2 } from 'lucide-react';
+import axios from 'axios';
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
@@ -26,6 +27,13 @@ const Profile = () => {
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [resumeAnalysis, setResumeAnalysis] = useState(null);
   const [analyzingResume, setAnalyzingResume] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [passwordError, setPasswordError] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -118,6 +126,45 @@ const Profile = () => {
       alert('Failed to analyze resume');
     } finally {
       setAnalyzingResume(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError('');
+
+    // Validation
+    if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
+      setPasswordError('All fields are required');
+      return;
+    }
+
+    if (passwordData.newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters');
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setPasswordError('New passwords do not match');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(
+        `${process.env.REACT_APP_BACKEND_URL}/api/auth/change-password`,
+        {
+          current_password: passwordData.currentPassword,
+          new_password: passwordData.newPassword
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      alert('Password changed successfully! Please login again with your new password.');
+      setShowPasswordModal(false);
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (error) {
+      console.error('Failed to change password:', error);
+      setPasswordError(error.response?.data?.detail || 'Failed to change password. Check your current password.');
     }
   };
 
@@ -332,6 +379,18 @@ const Profile = () => {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {/* Change Password */}
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Security</h3>
+              <button
+                onClick={() => setShowPasswordModal(true)}
+                className="w-full bg-gradient-to-r from-red-600 to-pink-600 text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg transition"
+                data-testid="change-password-button"
+              >
+                🔒 Change Password
+              </button>
+            </div>
+
             {/* AI Resume Analyzer */}
             <div className="bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl shadow-md p-6 text-white">
               <div className="flex items-center space-x-2 mb-4">
@@ -431,6 +490,98 @@ const Profile = () => {
                 className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg"
               >
                 Add Project
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {showPasswordModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            <div className="flex items-center space-x-3 mb-6">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <span className="text-2xl">🔒</span>
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">Change Password</h2>
+            </div>
+
+            {passwordError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+                {passwordError}
+              </div>
+            )}
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Current Password *
+                </label>
+                <input
+                  type="password"
+                  placeholder="Enter current password"
+                  value={passwordData.currentPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                  data-testid="current-password-input"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  New Password *
+                </label>
+                <input
+                  type="password"
+                  placeholder="Enter new password (min 6 characters)"
+                  value={passwordData.newPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                  minLength={6}
+                  data-testid="new-password-input"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Confirm New Password *
+                </label>
+                <input
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={passwordData.confirmPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                  minLength={6}
+                  data-testid="confirm-password-input"
+                />
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-4 rounded">
+              <p className="text-sm text-yellow-800">
+                ⚠️ You will need to login again after changing your password.
+              </p>
+            </div>
+
+            <div className="flex space-x-4 mt-6">
+              <button
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setPasswordError('');
+                  setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                }}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleChangePassword}
+                className="flex-1 bg-gradient-to-r from-red-600 to-pink-600 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg"
+                data-testid="submit-password-change"
+              >
+                Change Password
               </button>
             </div>
           </div>
