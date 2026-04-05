@@ -9,6 +9,7 @@ import StudentDashboard from './pages/dashboards/StudentDashboard';
 import FarmerDashboard from './pages/dashboards/FarmerDashboard';
 import JobSeekerDashboard from './pages/dashboards/JobSeekerDashboard';
 import JobProviderDashboard from './pages/dashboards/JobProviderDashboard';
+import AdminDashboard from './pages/dashboards/AdminDashboard';
 import Jobs from './pages/Jobs';
 import JobDetails from './pages/JobDetails';
 import Courses from './pages/Courses';
@@ -126,6 +127,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['job_provider']}>
               <JobProviderDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />

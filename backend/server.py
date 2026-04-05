@@ -889,6 +889,36 @@ async def get_dashboard_analytics(current_user: dict = Depends(get_current_user)
     
     return {}
 
+# ==================== ADMIN ROUTES ====================
+
+@api_router.get("/admin/users")
+async def get_all_users(current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    return users
+
+@api_router.put("/success-stories/{story_id}/approve")
+async def approve_success_story(story_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    story = await db.success_stories.find_one({"id": story_id})
+    if not story:
+        raise HTTPException(status_code=404, detail="Story not found")
+    
+    await db.success_stories.update_one({"id": story_id}, {"$set": {"is_approved": True}})
+    
+    await create_notification(
+        story['user_id'],
+        "Success Story Approved!",
+        f"Your success story '{story['title']}' has been approved and is now visible to everyone",
+        "story_approval"
+    )
+    
+    return {"message": "Success story approved"}
+
 # Include router
 app.include_router(api_router)
 
